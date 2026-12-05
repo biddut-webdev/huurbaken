@@ -2,13 +2,11 @@
 
 ## Scope and result
 
-Reviewed against the project brief, technical plan, and design system. A focused local route/API smoke test covered the Dutch and English pages, root redirect, and API validation/configuration/honeypot responses. Browser-based visual and assistive-technology testing remains outstanding.
+Reviewed against the project brief, technical plan, and design system. A focused local route smoke test covered the Dutch and English pages and root redirect. Browser-based visual and assistive-technology testing remains outstanding.
 
 ## Findings and fixes
 
 - Added the planned `/` redirect to `/nl/`.
-- Made the inquiry form explicitly POST to `/api/inquiries`, avoiding a GET fallback that could put entered personal data in the URL if JavaScript is unavailable.
-- Enforced the 12 KB API body limit against the actual request body as well as `Content-Length`.
 - Updated the footer language switch to open the corresponding translated page, matching the header behavior.
 - Added Open Graph basics and emit canonical/hreflang URLs only when a production `site` URL is configured; no domain has been invented.
 - Updated Astro and the Netlify adapter to patched major versions after audit identified a critical Astro issue and high-severity adapter issues: Astro `7.4.14`, `@astrojs/netlify` `8.2.14`.
@@ -24,12 +22,12 @@ Reviewed against the project brief, technical plan, and design system. A focused
 - All listed routes responded successfully in the local smoke test; `/` redirects to `/nl/`. Header/footer navigation and equivalent-page locale mappings were reviewed.
 - Each route has localized title/description and the document language is set by locale. Legal pages clearly mark missing information and review requirements; they are drafts, not publication-ready legal advice or notices.
 
-## Form and API checks
+## Form checks
 
-- Form labels, required/optional indicators, unique per-field error IDs, and their `aria-describedby` references were reviewed. Required: name, email, property location, property type. Optional: phone, unit count, message. The same field requirements are enforced server-side.
-- Client validation focuses the first invalid field and retains user input on API/network/configuration errors. The submit button is disabled during a request. Success is displayed only when the API returns HTTP success with `accepted: true`.
-- Local API checks returned validation `422`, honeypot `400`, and explicit missing-delivery-configuration `503` responses. Email delivery was **not** tested and is not claimed to work.
-- Server-side validation, payload bounds, same-origin checks when `Origin` is present, and honeypot handling are implemented. No server-side rate limiting or API idempotency is configured; repeated direct requests remain a spam/duplicate risk.
+- Form labels, required/optional indicators, unique per-field error IDs, and their `aria-describedby` references were reviewed. Required: name, email, property location, property type. Optional: phone, unit count, message. Field validation is client-side; no custom server-side validation endpoint remains.
+- Client validation focuses the first invalid field and retains user input on network/submission errors. The submit button is disabled during a request. Success is displayed only after an HTTP-success response from Netlify Forms.
+- The inquiry form uses Netlify Forms with a static form definition, URL-encoded submissions, a honeypot, and disabled-submit duplicate prevention. A real deployed submission and notification were **not** tested and are not claimed to work.
+- Client-side field validation and Netlify honeypot handling are implemented. No custom rate limiting or durable idempotency is configured; repeat submissions after a completed request remain possible.
 
 ## Accessibility and responsive review
 
@@ -47,7 +45,7 @@ Reviewed against the project brief, technical plan, and design system. A focused
 
 - Set `site` in Astro config to the approved production origin before deployment so canonical and hreflang URLs use the production origin. Verify 404 and sitemap responses on the real Netlify deployment.
 - Supply and legally review company details, Impressum, privacy policy, data retention/handling, and any consent language.
-- Configure `RESEND_API_KEY`, `INQUIRY_TO_EMAIL`, and `INQUIRY_FROM_EMAIL` in Netlify; verify the sender domain and test actual delivery before launch. These credentials are currently absent.
+- Enable Netlify Forms detection, deploy the static form definition, configure an email submission notification to a monitored and verified recipient, and test actual delivery before launch.
 - Confirm monitored contact route and approved business/process statements. Current copy deliberately avoids unconfirmed service guarantees and contact details.
 
 ## Manual tests still required
@@ -55,6 +53,6 @@ Reviewed against the project brief, technical plan, and design system. A focused
 1. In a browser, visit every route, follow each navigation/footer link, confirm language switches stay on equivalent pages, and test localized unknown-route/404 behavior.
 2. At 320px, tablet, and desktop widths, check horizontal overflow, long Dutch/English text, form usability, and navigation behavior; repeat at 200% zoom.
 3. Complete keyboard-only and screen-reader checks for navigation, FAQ disclosure, required/optional fields, validation errors, network/configuration failures, and success announcement.
-4. Test invalid, oversized, malformed, honeypot, and repeated API submissions in the deployed environment.
-5. After configuring Resend, verify accepted delivery and failure cases end-to-end. Do not launch the form as operational until this passes.
+4. Test invalid client-side input, honeypot filtering, and repeated submissions in the deployed environment.
+5. After enabling Netlify Forms and configuring notifications, verify accepted submission and notification delivery end-to-end. Do not launch the form as operational until this passes.
 6. Re-run `npm audit` after the Netlify toolchain publishes non-vulnerable transitive dependency versions and decide on a reviewed remediation for remaining findings.

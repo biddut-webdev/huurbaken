@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Huurbaken inquiry form definition</title>
+  </head>
+  <body>
+    <form name="property-inquiry" method="POST" action="/__forms.html" data-netlify="true" netlify-honeypot="website" hidden>
+      <input type="hidden" name="form-name" value="property-inquiry">
+      <input type="text" name="name">
+      <input type="email" name="email">
+      <input type="tel" name="phone">
+      <input type="text" name="location">
+      <select name="propertyType">
+        <option value=""></option>
+        <option>Appartement</option>
+        <option>Woning</option>
+        <option>Meerdere woningen</option>
+        <option>Anders</option>
+        <option>Apartment</option>
+        <option>House</option>
+        <option>Multiple properties</option>
+        <option>Other</option>
+      </select>
+      <input type="number" name="units">
+      <textarea name="message"></textarea>
+      <input type="text" name="website">
+      <input type="hidden" name="locale">
+    </form>
+  </body>
+</html>

@@ -7,7 +7,6 @@ const copy = nl ? {
   name: 'Naam', email: 'E-mailadres', phone: 'Telefoonnummer', location: 'Locatie van de woning', type: 'Type woning', units: 'Aantal woningen', message: 'Uw vraag of toelichting', optional: '(optioneel)', choose: 'Kies een type',
   types: ['Appartement', 'Woning', 'Meerdere woningen', 'Anders'], submit: 'Verstuur aanvraag', sending: 'Verzenden…',
   required: 'Vul dit veld in.', invalidEmail: 'Vul een geldig e-mailadres in.', invalidUnits: 'Vul een geheel getal van 1 of hoger in.', tooLong: 'Deze invoer is te lang.',
-  config: 'Het formulier is nog niet ingesteld. Uw bericht is niet verzonden. Probeer het later opnieuw of neem contact op via een andere beschikbare route.',
   general: 'Verzenden is niet gelukt. Uw gegevens zijn bewaard; probeer het opnieuw.', success: 'Dank u. Uw aanvraag is door de server geaccepteerd.',
   privacy: 'Lees hoe gegevens worden behandeld in de', privacyLink: 'privacyverklaring',
 } : {
@@ -15,7 +14,6 @@ const copy = nl ? {
   name: 'Name', email: 'Email address', phone: 'Phone number', location: 'Property location', type: 'Property type', units: 'Number of units', message: 'Your question or context', optional: '(optional)', choose: 'Choose a type',
   types: ['Apartment', 'House', 'Multiple properties', 'Other'], submit: 'Send inquiry', sending: 'Sending…',
   required: 'Please complete this field.', invalidEmail: 'Enter a valid email address.', invalidUnits: 'Enter a whole number of 1 or more.', tooLong: 'This entry is too long.',
-  config: 'The form is not configured yet. Your message was not sent. Please try again later or use another available contact route.',
   general: 'Sending failed. Your details have been kept; please try again.', success: 'Thank you. The server has accepted your inquiry.',
   privacy: 'Read how information is handled in the', privacyLink: 'privacy policy',
 };
@@ -27,7 +25,8 @@ const fields = [
 ];
 ---
 
-<form class="inquiry-form" action="/api/inquiries" method="post" data-inquiry-form data-locale={lang} data-messages={JSON.stringify(copy)} novalidate>
+<form class="inquiry-form" name="property-inquiry" action="/__forms.html" method="post" data-netlify="true" netlify-honeypot="website" data-inquiry-form data-locale={lang} data-messages={JSON.stringify(copy)} novalidate>
+  <input type="hidden" name="form-name" value="property-inquiry" />
   <p class="form-preview-note">{copy.instructions}</p>
   {fields.map((field) => <label for={`inquiry-${field.name}`}>
     {field.label}{field.required && <span aria-hidden="true"> *</span>}{!field.required && <span class="optional">{copy.optional}</span>}
@@ -59,9 +58,7 @@ const fields = [
 
 <script>
   type FieldName = 'name' | 'email' | 'phone' | 'location' | 'propertyType' | 'units' | 'message';
-  type Messages = { required: string; invalidEmail: string; invalidUnits: string; tooLong: string; config: string; general: string; success: string; sending: string; submit: string };
-  type ApiResponse = { accepted?: boolean; code?: string; fieldErrors?: Partial<Record<FieldName, string>> };
-
+  type Messages = { required: string; invalidEmail: string; invalidUnits: string; tooLong: string; general: string; success: string; sending: string; submit: string };
   document.querySelectorAll<HTMLFormElement>('[data-inquiry-form]').forEach((form) => {
     const messages = JSON.parse(form.dataset.messages ?? '{}') as Messages;
     const button = form.querySelector<HTMLButtonElement>('[data-submit]');
@@ -104,17 +101,19 @@ const fields = [
       status.textContent = '';
       button.disabled = true;
       button.textContent = messages.sending;
-      const data = Object.fromEntries(new FormData(form).entries());
+      const data = new URLSearchParams();
+      new FormData(form).forEach((value, name) => {
+        if (typeof value === 'string') data.append(name, value);
+      });
 
       try {
-        const response = await fetch('/api/inquiries', {
+        const response = await fetch('/__forms.html', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(data),
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: data.toString(),
         });
-        const result = await response.json() as ApiResponse;
 
-        if (response.ok && result.accepted === true) {
+        if (response.ok) {
           status.textContent = messages.success;
           status.dataset.state = 'success';
           form.reset();
@@ -122,18 +121,7 @@ const fields = [
           return;
         }
 
-        if (result.fieldErrors) {
-          let firstInvalid: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
-          for (const [name, message] of Object.entries(result.fieldErrors)) {
-            const input = inputs.find((field) => field.name === name);
-            if (input && message) {
-              setError(input, message);
-              firstInvalid ??= input;
-            }
-          }
-          firstInvalid?.focus();
-        }
-        status.textContent = result.code === 'configuration' ? messages.config : messages.general;
+        status.textContent = messages.general;
         status.dataset.state = 'error';
       } catch {
         status.textContent = messages.general;

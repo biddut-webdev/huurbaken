@@ -4,7 +4,7 @@
 
 - **Astro + TypeScript**, with content-driven pages and minimal client-side JavaScript. Most pages are static, so Astro gives fast load times and straightforward SEO without introducing a full application framework.
 - Use Astro components and CSS (CSS modules or scoped styles); avoid a UI framework unless a specific interactive need emerges. Use native HTML form controls.
-- Deploy the static site and one serverless form endpoint on **Netlify** (or an equivalent platform already available to the team). This keeps build, hosting, previews, and a small API in one place.
+- Deploy the site on **Netlify** and use Netlify Forms for inquiry handling. This keeps build, hosting, previews, submissions, and notifications on one platform.
 
 ## 2. Architecture and folder structure
 
@@ -46,15 +46,15 @@ Use a shared layout for document metadata, language, navigation, and footer. Kee
 ## 5. Inquiry form
 
 - Render an HTML form with name, email, optional phone, property location, property type, optional unit count, message, and required privacy acknowledgement if counsel confirms it is necessary. Link to the privacy notice; keep marketing consent separate and optional.
-- Submit via `POST` to the server-side endpoint. Validate and normalize again on the server (required values, email format, length limits, allowed property type, and safe text handling); never rely on browser-only validation.
-- Return field-level errors without clearing values; disable/relabel submit while pending, prevent duplicate submissions, and announce errors/success via an appropriate live region. Show translated, non-misleading success only after delivery is accepted.
-- Add a hidden honeypot and basic rate limiting; add a CAPTCHA only if abuse warrants it. Do not log unnecessary personal data.
+- Submit with URL-encoded `POST` to Netlify Forms. Client-side validation checks required values, email format, length limits, and allowed property types; no custom server-side validation endpoint is used.
+- Keep values after network/submission errors; disable/relabel submit while pending to prevent concurrent duplicates, and announce errors/success via an appropriate live region. Show translated success only after Netlify Forms returns a successful response.
+- Use Netlify's platform spam filtering and a hidden honeypot. No custom rate limiting or durable idempotency is configured; add further protection if abuse warrants it. Do not log unnecessary personal data.
 
-## 6. Backend and lead delivery
+## 6. Form handling and lead delivery
 
-- Use one serverless endpoint (Netlify Function or platform equivalent) to validate, apply spam controls, and deliver the inquiry to a monitored business mailbox through an email provider such as Resend. Keep provider credentials in deployment environment variables, never in client code.
-- Return success only after the provider accepts the message; return a retry-friendly error otherwise. Include a reference ID if operationally useful, but avoid storing submissions in the site or sending sensitive property documents in MVP.
-- Before implementation, obtain the monitored recipient address, email provider account/API key and verified sending domain, platform account, and a decision on whether submissions must also enter a CRM. Confirm retention, access, deletion, and breach-handling procedures. If delivery is not configured, the form is not launch-ready.
+- Use Netlify Forms to collect inquiries, apply the configured honeypot spam control, and notify a monitored business mailbox. Configure notification delivery in Netlify; do not expose credentials in client code.
+- Netlify Forms stores submissions and sends configured notifications; avoid storing submissions elsewhere or sending sensitive property documents in MVP.
+- Before launch, configure form detection and notification delivery to a monitored recipient. Confirm retention, access, deletion, and breach-handling procedures. If notifications are not configured and tested, the form is not launch-ready.
 
 ## 7. SEO, accessibility, and deployment
 
