@@ -12,7 +12,7 @@ const localEnvPath = resolve(projectRoot, '.env');
 if (process.argv.includes('dev') && existsSync(localEnvPath)) process.loadEnvFile(localEnvPath);
 
 export default defineConfig({
+  site: 'https://huurbaken-biddut.netlify.app',
   output: 'server',
   adapter: netlify(),
-  // Set `site` when the owner confirms the production URL; do not guess it.
 });
