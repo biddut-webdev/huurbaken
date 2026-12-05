@@ -99,6 +99,8 @@ const fields = [
       if (!button || !status || button.disabled || !validate()) return;
 
       status.textContent = '';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
       button.disabled = true;
       button.textContent = messages.sending;
       const data = new URLSearchParams();
@@ -113,7 +115,7 @@ const fields = [
           body: data.toString(),
         });
 
-        if (response.ok) {
+        if (response.ok === true) {
           status.textContent = messages.success;
           status.dataset.state = 'success';
           form.reset();
@@ -121,9 +123,13 @@ const fields = [
           return;
         }
 
+        status.setAttribute('role', 'alert');
+        status.setAttribute('aria-live', 'assertive');
         status.textContent = messages.general;
         status.dataset.state = 'error';
       } catch {
+        status.setAttribute('role', 'alert');
+        status.setAttribute('aria-live', 'assertive');
         status.textContent = messages.general;
         status.dataset.state = 'error';
       } finally {
