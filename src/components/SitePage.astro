@@ -1,0 +1,92 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import CallToAction from './CallToAction.astro';
+import PropertyInquiryForm from './PropertyInquiryForm.astro';
+import { pages } from '../content/site';
+
+interface Props { lang: 'nl' | 'en'; slug: string; }
+const { lang, slug } = Astro.props;
+const page = pages[lang][slug];
+const isHome = slug === 'home';
+const isContact = slug === 'contact';
+const isLegal = slug === 'privacy' || slug === 'legal';
+---
+
+<SiteLayout lang={lang} page={isHome ? 'home' : slug} title={page.title} description={page.description}>
+  {isHome ? (
+    <>
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">{page.eyebrow}</p>
+            <h1>{page.heading}</h1>
+            <p class="hero-lede">{page.intro}</p>
+            <div class="hero-actions">
+              <a class="button" href={lang === 'nl' ? '/nl/contact/' : '/en/contact/'}>{page.primaryCta} <span aria-hidden="true">↗</span></a>
+              <a class="text-link" href={lang === 'nl' ? '/nl/werkwijze/' : '/en/how-it-works/'}>{page.secondaryCta} <span aria-hidden="true">→</span></a>
+            </div>
+            <p class="hero-note">{page.note}</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-label">{lang === 'nl' ? 'Een andere kijk op bezit' : 'A considered approach to ownership'}</div>
+            <svg viewBox="0 0 520 430" role="presentation">
+              <rect x="38" y="28" width="444" height="374" fill="#ebe9df" />
+              <path d="M113 345V91h260v254M82 345h327M142 125h82v78h-82zM260 125h82v78h-82zM142 231h82v78h-82zM260 231h82v78h-82z" fill="none" stroke="#17342f" stroke-width="5" />
+              <path d="M373 345h36M113 345h30" stroke="#c38a45" stroke-width="9" />
+              <circle cx="405" cy="80" r="26" fill="#c38a45" />
+            </svg>
+            <span class="art-caption">{lang === 'nl' ? 'Eigendom, met aandacht bekeken.' : 'Property, considered with care.'}</span>
+          </div>
+        </div>
+      </section>
+      <section class="section benefits-section">
+        <div class="container">
+          <div class="section-heading"><p class="eyebrow">{page.benefitEyebrow}</p><h2>{page.benefitHeading}</h2></div>
+          <div class="benefit-grid">
+            {page.benefits.map((item, index) => <article class="benefit-item"><span class="index">0{index + 1}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}
+          </div>
+        </div>
+      </section>
+      <section class="section process-preview">
+        <div class="container process-layout">
+          <div><p class="eyebrow">{page.processEyebrow}</p><h2>{page.processHeading}</h2><p>{page.processIntro}</p><a class="text-link" href={lang === 'nl' ? '/nl/werkwijze/' : '/en/how-it-works/'}>{page.processLink} <span aria-hidden="true">→</span></a></div>
+          <ol class="steps-list">{page.steps.map((step, index) => <li><span class="step-number">0{index + 1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol>
+        </div>
+      </section>
+      <section class="section fit-section">
+        <div class="container fit-panel"><div><p class="eyebrow">{page.fitEyebrow}</p><h2>{page.fitHeading}</h2></div><div><p>{page.fitText}</p><a class="text-link" href={lang === 'nl' ? '/nl/faq/' : '/en/faq/'}>{page.fitLink} <span aria-hidden="true">→</span></a></div></div>
+      </section>
+      <section class="section faq-preview">
+        <div class="container faq-preview-grid"><div><p class="eyebrow">{page.faqEyebrow}</p><h2>{page.faqHeading}</h2><p>{page.faqIntro}</p><a class="text-link" href={lang === 'nl' ? '/nl/faq/' : '/en/faq/'}>{page.faqLink} <span aria-hidden="true">→</span></a></div><div class="quote-rule"><p>{page.approach}</p><span>{lang === 'nl' ? 'Onze benadering' : 'Our approach'}</span></div></div>
+      </section>
+      <CallToAction lang={lang} />
+    </>
+  ) : (
+    <>
+      <section class="page-intro">
+        <div class="container reading-width">
+          <p class="eyebrow">{page.eyebrow}</p>
+          <h1>{page.heading}</h1>
+          <p class="intro-lede">{page.intro}</p>
+        </div>
+      </section>
+      {isContact ? (
+        <section class="section contact-section">
+          <div class="container contact-grid">
+            <div class="contact-copy"><h2>{page.formHeading}</h2><p>{page.formIntro}</p><p class="notice-box">{page.formNotice}</p><p class="review-note">{page.contactDetailsNote}</p></div>
+            <PropertyInquiryForm lang={lang} />
+          </div>
+        </section>
+      ) : isLegal ? (
+        <section class="section legal-section"><div class="container reading-width"><p class="notice-box">{page.reviewWarning}</p>{page.sections.map((section) => <section class="legal-block"><h2>{section.heading}</h2><p>{section.text}</p></section>)}</div></section>
+      ) : slug === 'faq' ? (
+        <section class="section"><div class="container reading-width faq-list">{page.faqs.map((item) => <details><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div></section>
+      ) : slug === 'process' ? (
+        <section class="section"><div class="container reading-width process-detail"><ol>{page.steps.map((step, index) => <li><span class="step-number">0{index + 1}</span><div><h2>{step.title}</h2><p>{step.text}</p></div></li>)}</ol><p class="notice-box">{page.caveat}</p></div></section>
+      ) : (
+        <section class="section"><div class="container about-grid"><div class="about-statement"><p class="eyebrow">{page.statementLabel}</p><h2>{page.statement}</h2></div><div class="about-copy">{page.paragraphs.map((paragraph) => <p>{paragraph}</p>)}<p class="notice-box">{page.reviewNote}</p></div></div></section>
+      )}
+      {!isLegal && <CallToAction lang={lang} compact />}
+    </>
+  )}
+</SiteLayout>

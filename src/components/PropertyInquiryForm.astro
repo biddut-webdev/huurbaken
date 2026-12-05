@@ -1,0 +1,147 @@
+---
+interface Props { lang: 'nl' | 'en'; }
+const { lang } = Astro.props;
+const nl = lang === 'nl';
+const copy = nl ? {
+  instructions: 'Velden met * zijn verplicht.',
+  name: 'Naam', email: 'E-mailadres', phone: 'Telefoonnummer', location: 'Locatie van de woning', type: 'Type woning', units: 'Aantal woningen', message: 'Uw vraag of toelichting', optional: '(optioneel)', choose: 'Kies een type',
+  types: ['Appartement', 'Woning', 'Meerdere woningen', 'Anders'], submit: 'Verstuur aanvraag', sending: 'Verzenden…',
+  required: 'Vul dit veld in.', invalidEmail: 'Vul een geldig e-mailadres in.', invalidUnits: 'Vul een geheel getal van 1 of hoger in.', tooLong: 'Deze invoer is te lang.',
+  config: 'Het formulier is nog niet ingesteld. Uw bericht is niet verzonden. Probeer het later opnieuw of neem contact op via een andere beschikbare route.',
+  general: 'Verzenden is niet gelukt. Uw gegevens zijn bewaard; probeer het opnieuw.', success: 'Dank u. Uw aanvraag is door de server geaccepteerd.',
+  privacy: 'Lees hoe gegevens worden behandeld in de', privacyLink: 'privacyverklaring',
+} : {
+  instructions: 'Fields marked * are required.',
+  name: 'Name', email: 'Email address', phone: 'Phone number', location: 'Property location', type: 'Property type', units: 'Number of units', message: 'Your question or context', optional: '(optional)', choose: 'Choose a type',
+  types: ['Apartment', 'House', 'Multiple properties', 'Other'], submit: 'Send inquiry', sending: 'Sending…',
+  required: 'Please complete this field.', invalidEmail: 'Enter a valid email address.', invalidUnits: 'Enter a whole number of 1 or more.', tooLong: 'This entry is too long.',
+  config: 'The form is not configured yet. Your message was not sent. Please try again later or use another available contact route.',
+  general: 'Sending failed. Your details have been kept; please try again.', success: 'Thank you. The server has accepted your inquiry.',
+  privacy: 'Read how information is handled in the', privacyLink: 'privacy policy',
+};
+const fields = [
+  { name: 'name', label: copy.name, type: 'text', required: true, autocomplete: 'name', max: 120 },
+  { name: 'email', label: copy.email, type: 'email', required: true, autocomplete: 'email', max: 254 },
+  { name: 'phone', label: copy.phone, type: 'tel', required: false, autocomplete: 'tel', max: 50 },
+  { name: 'location', label: copy.location, type: 'text', required: true, autocomplete: 'address-level2', max: 180 },
+];
+---
+
+<form class="inquiry-form" action="/api/inquiries" method="post" data-inquiry-form data-locale={lang} data-messages={JSON.stringify(copy)} novalidate>
+  <p class="form-preview-note">{copy.instructions}</p>
+  {fields.map((field) => <label for={`inquiry-${field.name}`}>
+    {field.label}{field.required && <span aria-hidden="true"> *</span>}{!field.required && <span class="optional">{copy.optional}</span>}
+    <input id={`inquiry-${field.name}`} name={field.name} type={field.type} autocomplete={field.autocomplete} maxlength={field.max} required={field.required} aria-describedby={`inquiry-${field.name}-error`} />
+    <span class="field-error" id={`inquiry-${field.name}-error`}></span>
+  </label>)}
+  <label for="inquiry-property-type">{copy.type}<span aria-hidden="true"> *</span>
+    <select id="inquiry-property-type" name="propertyType" required aria-describedby="inquiry-propertyType-error">
+      <option value="">{copy.choose}</option>{copy.types.map((type) => <option value={type}>{type}</option>)}
+    </select>
+    <span class="field-error" id="inquiry-propertyType-error"></span>
+  </label>
+  <label for="inquiry-units">{copy.units}<span class="optional">{copy.optional}</span>
+    <input id="inquiry-units" name="units" type="number" min="1" max="100000" step="1" inputmode="numeric" aria-describedby="inquiry-units-error" />
+    <span class="field-error" id="inquiry-units-error"></span>
+  </label>
+  <label for="inquiry-message">{copy.message}<span class="optional">{copy.optional}</span>
+    <textarea id="inquiry-message" name="message" rows="5" maxlength="4000" aria-describedby="inquiry-message-error"></textarea>
+    <span class="field-error" id="inquiry-message-error"></span>
+  </label>
+  <div class="honeypot">
+    <label for="inquiry-website">Leave this field empty<input id="inquiry-website" name="website" value="" readonly tabindex="-1" autocomplete="off" /></label>
+  </div>
+  <input type="hidden" name="locale" value={lang} />
+  <p class="privacy-hint">{copy.privacy} <a href={lang === 'nl' ? '/nl/privacy/' : '/en/privacy/'}>{copy.privacyLink}</a>.</p>
+  <p class="form-status" data-form-status role="status" aria-live="polite" tabindex="-1"></p>
+  <button class="button" type="submit" data-submit>{copy.submit}</button>
+</form>
+
+<script>
+  type FieldName = 'name' | 'email' | 'phone' | 'location' | 'propertyType' | 'units' | 'message';
+  type Messages = { required: string; invalidEmail: string; invalidUnits: string; tooLong: string; config: string; general: string; success: string; sending: string; submit: string };
+  type ApiResponse = { accepted?: boolean; code?: string; fieldErrors?: Partial<Record<FieldName, string>> };
+
+  document.querySelectorAll<HTMLFormElement>('[data-inquiry-form]').forEach((form) => {
+    const messages = JSON.parse(form.dataset.messages ?? '{}') as Messages;
+    const button = form.querySelector<HTMLButtonElement>('[data-submit]');
+    const status = form.querySelector<HTMLElement>('[data-form-status]');
+    const inputs = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      'input[name="name"], input[name="email"], input[name="phone"], input[name="location"], select[name="propertyType"], input[name="units"], textarea[name="message"]',
+    ));
+
+    const setError = (input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, message = '') => {
+      const error = form.querySelector<HTMLElement>(`#${input.id}-error`);
+      if (error) error.textContent = message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    };
+
+    const validate = () => {
+      let firstInvalid: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
+      for (const input of inputs) {
+        const value = input.value.trim();
+        let error = '';
+        if (input.required && !value) error = messages.required;
+        else if (input.name === 'email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) error = messages.invalidEmail;
+        else if (input.name === 'units' && value && (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 100000)) error = messages.invalidUnits;
+        else if (value.length > Number(input.getAttribute('maxlength') || 4000)) error = messages.tooLong;
+        setError(input, error);
+        if (error && !firstInvalid) firstInvalid = input;
+      }
+      if (firstInvalid) firstInvalid.focus();
+      return !firstInvalid;
+    };
+
+    inputs.forEach((input) => input.addEventListener('input', () => {
+      if (input.getAttribute('aria-invalid') === 'true') validate();
+    }));
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!button || !status || button.disabled || !validate()) return;
+
+      status.textContent = '';
+      button.disabled = true;
+      button.textContent = messages.sending;
+      const data = Object.fromEntries(new FormData(form).entries());
+
+      try {
+        const response = await fetch('/api/inquiries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const result = await response.json() as ApiResponse;
+
+        if (response.ok && result.accepted === true) {
+          status.textContent = messages.success;
+          status.dataset.state = 'success';
+          form.reset();
+          inputs.forEach((input) => setError(input));
+          return;
+        }
+
+        if (result.fieldErrors) {
+          let firstInvalid: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
+          for (const [name, message] of Object.entries(result.fieldErrors)) {
+            const input = inputs.find((field) => field.name === name);
+            if (input && message) {
+              setError(input, message);
+              firstInvalid ??= input;
+            }
+          }
+          firstInvalid?.focus();
+        }
+        status.textContent = result.code === 'configuration' ? messages.config : messages.general;
+        status.dataset.state = 'error';
+      } catch {
+        status.textContent = messages.general;
+        status.dataset.state = 'error';
+      } finally {
+        button.disabled = false;
+        button.textContent = messages.submit;
+      }
+    });
+  });
+</script>

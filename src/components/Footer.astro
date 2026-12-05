@@ -1,0 +1,27 @@
+---
+import { routePaths } from '../content/site';
+interface Props { lang: 'nl' | 'en'; page: string; }
+const { lang, page } = Astro.props;
+const nl = lang === 'nl';
+const alternateHref = routePaths[nl ? 'en' : 'nl'][page] ?? routePaths[nl ? 'en' : 'nl'].home;
+const routes = nl
+  ? [['Werkwijze', '/nl/werkwijze/'], ['Over ons', '/nl/over-ons/'], ['Veelgestelde vragen', '/nl/faq/'], ['Contact', '/nl/contact/'], ['Privacyverklaring', '/nl/privacy/'], ['Impressum', '/nl/impressum/']]
+  : [['How it works', '/en/how-it-works/'], ['About', '/en/about/'], ['FAQ', '/en/faq/'], ['Contact', '/en/contact/'], ['Privacy policy', '/en/privacy/'], ['Legal notice', '/en/legal-notice/']];
+---
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a href={`/${lang}/`} aria-label="Huurbaken home"><img src="/logo.svg" alt="Huurbaken" width="380" height="96" /></a>
+      <p>{nl ? 'Een helder gesprek over uw verhuurde woning.' : 'A clear conversation about your rented property.'}</p>
+    </div>
+    <nav class="footer-links" aria-label={nl ? 'Paginanavigatie' : 'Page navigation'}>
+      {routes.map(([label, href]) => <a href={href}>{label}</a>)}
+    </nav>
+    <div class="footer-note">
+      <p>{nl ? 'Huurbaken koopt verhuurde woningen rechtstreeks van eigenaren.' : 'Huurbaken buys rented properties directly from owners.'}</p>
+      <a href={alternateHref} lang={nl ? 'en' : 'nl'}>{nl ? 'English' : 'Nederlands'}</a>
+    </div>
+  </div>
+  <div class="container footer-bottom"><span>© {new Date().getFullYear()} Huurbaken</span></div>
+</footer>

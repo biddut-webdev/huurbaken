@@ -1,0 +1,34 @@
+---
+interface Props { lang: 'nl' | 'en'; page: string; }
+import { routePaths } from '../content/site';
+const { lang, page } = Astro.props;
+const nl = lang === 'nl';
+const labels = nl
+  ? { home: 'Home', process: 'Werkwijze', about: 'Over ons', faq: 'Veelgestelde vragen', contact: 'Contact', cta: 'Bespreek uw woning', language: 'Taalkeuze' }
+  : { home: 'Home', process: 'How it works', about: 'About', faq: 'FAQ', contact: 'Contact', cta: 'Discuss your property', language: 'Language selection' };
+const nav = [
+  { id: 'home', href: `/${lang}/`, label: labels.home },
+  { id: 'process', href: nl ? '/nl/werkwijze/' : '/en/how-it-works/', label: labels.process },
+  { id: 'about', href: nl ? '/nl/over-ons/' : '/en/about/', label: labels.about },
+  { id: 'faq', href: `/${lang}/faq/`, label: labels.faq },
+];
+const alternateHref = routePaths[lang === 'nl' ? 'en' : 'nl'][page] ?? routePaths[lang === 'nl' ? 'en' : 'nl'].home;
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href={`/${lang}/`} aria-label={nl ? 'Huurbaken — home' : 'Huurbaken — home'}>
+      <img src="/logo.svg" alt="Huurbaken" width="380" height="96" />
+    </a>
+    <nav class="primary-nav" aria-label={nl ? 'Hoofdnavigatie' : 'Main navigation'}>
+      {nav.map((item) => <a href={item.href} aria-current={page === item.id ? 'page' : undefined}>{item.label}</a>)}
+    </nav>
+    <div class="header-actions">
+      <nav class="language-links" aria-label={labels.language}>
+        <a href={nl ? Astro.url.pathname : alternateHref} lang="nl" aria-current={nl ? 'page' : undefined}>NL</a>
+        <a href={nl ? alternateHref : Astro.url.pathname} lang="en" aria-current={!nl ? 'page' : undefined}>EN</a>
+      </nav>
+      <a class="button button-small" href={nl ? '/nl/contact/' : '/en/contact/'}>{labels.cta}</a>
+    </div>
+  </div>
+</header>

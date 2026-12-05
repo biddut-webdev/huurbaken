@@ -1,0 +1,16 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+const lang = Astro.url.pathname.startsWith('/en/') ? 'en' : 'nl';
+const copy = lang === 'nl'
+  ? { title: 'Pagina niet gevonden | Huurbaken', description: 'De opgevraagde pagina is niet gevonden.', heading: 'Pagina niet gevonden', text: 'De pagina die u zoekt bestaat niet of is verplaatst.', link: 'Terug naar de startpagina' }
+  : { title: 'Page not found | Huurbaken', description: 'The requested page could not be found.', heading: 'Page not found', text: 'The page you are looking for does not exist or has moved.', link: 'Back to the homepage' };
+---
+
+<SiteLayout lang={lang} page="home" title={copy.title} description={copy.description} notFound>
+  <section class="section container">
+    <p class="eyebrow">404</p>
+    <h1>{copy.heading}</h1>
+    <p>{copy.text}</p>
+    <a class="button" href={lang === 'nl' ? '/nl/' : '/en/'}>{copy.link}</a>
+  </section>
+</SiteLayout>

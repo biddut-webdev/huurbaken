@@ -1,0 +1,62 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { routePaths } from '../content/site';
+
+interface Props {
+  lang: 'nl' | 'en';
+  page: string;
+  title: string;
+  description: string;
+  notFound?: boolean;
+}
+
+const { lang, page, title, description, notFound = false } = Astro.props;
+const nlRoute = routePaths.nl[page] ?? routePaths.nl.home;
+const enRoute = routePaths.en[page] ?? routePaths.en.home;
+const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const nlUrl = Astro.site ? new URL(nlRoute, Astro.site).href : undefined;
+const enUrl = Astro.site ? new URL(enRoute, Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f5ef" />
+    {notFound && <meta name="robots" content="noindex" />}
+    {!notFound && canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {!notFound && nlUrl && <link rel="alternate" hreflang="nl" href={nlUrl} />}
+    {!notFound && enUrl && <link rel="alternate" hreflang="en" href={enUrl} />}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{lang === 'nl' ? 'Ga naar inhoud' : 'Skip to content'}</a>
+    <Header lang={lang} page={page} />
+    <main id="main-content">
+      <slot />
+    </main>
+    <Footer lang={lang} page={page} />
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    z-index: 10;
+    top: 8px;
+    left: 8px;
+    padding: 10px 14px;
+    transform: translateY(-150%);
+    color: #fff;
+    background: #17342f;
+  }
+  .skip-link:focus { transform: translateY(0); }
+</style>

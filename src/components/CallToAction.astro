@@ -1,0 +1,16 @@
+---
+interface Props { lang: 'nl' | 'en'; compact?: boolean; }
+const { lang, compact = false } = Astro.props;
+const nl = lang === 'nl';
+---
+
+<section class:list={['cta-band', compact && 'cta-band-compact']}>
+  <div class="container cta-inner">
+    <div>
+      <p class="eyebrow">{nl ? 'Een eerste gesprek' : 'A first conversation'}</p>
+      <h2>{nl ? 'Wilt u de mogelijkheden verkennen?' : 'Would you like to explore your options?'}</h2>
+      <p>{nl ? 'Deel wat informatie over uw verhuurde woning. We nemen de tijd om uw situatie te begrijpen.' : 'Tell us a little about your rented property. We will take time to understand your situation.'}</p>
+    </div>
+    <a class="button button-light" href={nl ? '/nl/contact/' : '/en/contact/'}>{nl ? 'Neem contact op' : 'Get in touch'} <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
